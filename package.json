@@ -1,20 +1,31 @@
 {
   "name": "jurassic-pork-menu",
-  "version": "1.0.0",
-  "description": "backend",
-  "main": "index.js",
-  "devDependencies": {},
+  "version": "2.0.0",
+  "description": "Menu Mobile - Jurassic Pork BBQ (frontend + API Express), com pipeline de CI/CD",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node server.js",
+    "lint": "eslint src tests tests-e2e server.js playwright.config.js jest.config.js",
+    "test": "jest --runInBand",
+    "test:coverage": "jest --runInBand --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install --with-deps chromium"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lan4z/Jurassic-Pork-Menu.git"
+    "url": "git+https://github.com/gguilhermelana/menu-mobile.git"
   },
   "author": "Guilherme Lana",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/lan4z/Jurassic-Pork-Menu/issues"
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
   },
-  "homepage": "https://github.com/lan4z/Jurassic-Pork-Menu#readme"
+  "devDependencies": {
+    "@playwright/test": "^1.47.0",
+    "eslint": "^8.57.0",
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
 }

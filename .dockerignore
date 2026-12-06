@@ -1,0 +1,9 @@
+node_modules
+coverage
+playwright-report
+test-results
+tests
+tests-e2e
+.git
+.github
+*.md

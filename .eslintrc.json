@@ -1,0 +1,21 @@
+{
+  "env": {
+    "node": true,
+    "es2021": true,
+    "jest": true
+  },
+  "extends": "eslint:recommended",
+  "parserOptions": {
+    "ecmaVersion": "latest",
+    "sourceType": "script"
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "args": "none" }]
+  },
+  "overrides": [
+    {
+      "files": ["tests-e2e/**/*.js"],
+      "env": { "browser": true }
+    }
+  ]
+}

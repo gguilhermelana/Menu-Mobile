@@ -1,0 +1,125 @@
+name: Pipeline de Gerenciamento de Configuração
+
+# Dispara a cada commit na ramificação principal (main/master), conforme
+# exigido pelo Trabalho Prático 1 (Gerência de Configuração e Evolução de
+# Software). workflow_dispatch permite também disparar manualmente.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1) Etapa de Commit
+  #    a. Compilação (build) da aplicação
+  #    b. Suite de testes automatizados (unidade + integração)
+  # ------------------------------------------------------------------
+  commit-stage:
+    name: 'Commit: build + testes unitários/integração'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Build (instalação e preparação da aplicação)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Testes de unidade e integração (Jest + Supertest)
+        run: npm run test:coverage
+
+      - name: Publicar relatório de cobertura
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-testes
+          path: coverage/
+          retention-days: 7
+
+  # ------------------------------------------------------------------
+  # 2) Etapa de Teste de Aceitação
+  #    Teste de aceitação automatizado garantindo que o sistema funciona
+  #    nos níveis funcionais (jornada do cliente e do administrador).
+  # ------------------------------------------------------------------
+  acceptance-stage:
+    name: 'Aceitação: Playwright end-to-end'
+    needs: commit-stage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar navegadores do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Executar teste de aceitação
+        run: npm run test:e2e
+        env:
+          CI: true
+
+      - name: Publicar relatório do Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: playwright-report/
+          retention-days: 7
+
+  # ------------------------------------------------------------------
+  # 3) Etapa de Lançamento
+  #    Entrega do sistema aos usuários via imagem Docker publicada no
+  #    GitHub Container Registry (servidor/registro gratuito).
+  # ------------------------------------------------------------------
+  release-stage:
+    name: 'Lançamento: build e publicação da imagem Docker'
+    needs: acceptance-stage
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Login no GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build e push da imagem
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
